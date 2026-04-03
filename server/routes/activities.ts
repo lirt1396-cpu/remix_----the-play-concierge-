@@ -57,6 +57,75 @@ router.get('/', async (_req: Request, res: Response) => {
   }
 });
 
+// GET /api/activities/history/:type — user's activity history
+// IMPORTANT: This must be registered BEFORE /:id to avoid being caught by the dynamic route
+router.get('/history/:type', async (req: Request, res: Response) => {
+  try {
+    const { type } = req.params;
+    let activities: any[] = [];
+
+    if (type === 'joined') {
+      // Activities the user has joined
+      const { data, error } = await supabase
+        .from('activity_participants')
+        .select(`
+          activity:activities (
+            *,
+            host:users!activities_host_id_fkey (id, nickname, avatar_url)
+          )
+        `)
+        .eq('user_id', CURRENT_USER_ID);
+
+      if (error) throw error;
+      activities = (data || []).map((d: any) => d.activity).filter(Boolean);
+    } else if (type === 'hosted') {
+      // Activities the user hosted
+      const { data, error } = await supabase
+        .from('activities')
+        .select(`
+          *,
+          host:users!activities_host_id_fkey (id, nickname, avatar_url)
+        `)
+        .eq('host_id', CURRENT_USER_ID)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      activities = data || [];
+    } else {
+      // 'saved' — for now return some activities as mock
+      const { data, error } = await supabase
+        .from('activities')
+        .select(`
+          *,
+          host:users!activities_host_id_fkey (id, nickname, avatar_url)
+        `)
+        .limit(5);
+
+      if (error) throw error;
+      activities = data || [];
+    }
+
+    const result = activities.map((a: any) => ({
+      id: a.id,
+      title: a.title,
+      location: a.location,
+      image: a.image_url,
+      participants: `${a.current_participants}/${a.max_participants}`,
+      tag: a.tag || undefined,
+      featured: a.featured,
+      description: a.description || undefined,
+      date: a.date || undefined,
+      time: a.time || undefined,
+      host: a.host ? { id: a.host.id, name: a.host.nickname, avatar: a.host.avatar_url } : undefined,
+    }));
+
+    res.json(result);
+  } catch (err: any) {
+    console.error('GET /api/activities/history/:type error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // GET /api/activities/:id — single activity detail
 router.get('/:id', async (req: Request, res: Response) => {
   try {
@@ -389,74 +458,6 @@ router.delete('/:id/join', async (req: Request, res: Response) => {
     res.json({ success: true });
   } catch (err: any) {
     console.error('DELETE /api/activities/:id/join error:', err.message);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// GET /api/activities/history/:type — user's activity history
-router.get('/history/:type', async (req: Request, res: Response) => {
-  try {
-    const { type } = req.params;
-    let activities: any[] = [];
-
-    if (type === 'joined') {
-      // Activities the user has joined
-      const { data, error } = await supabase
-        .from('activity_participants')
-        .select(`
-          activity:activities (
-            *,
-            host:users!activities_host_id_fkey (id, nickname, avatar_url)
-          )
-        `)
-        .eq('user_id', CURRENT_USER_ID);
-
-      if (error) throw error;
-      activities = (data || []).map((d: any) => d.activity).filter(Boolean);
-    } else if (type === 'hosted') {
-      // Activities the user hosted
-      const { data, error } = await supabase
-        .from('activities')
-        .select(`
-          *,
-          host:users!activities_host_id_fkey (id, nickname, avatar_url)
-        `)
-        .eq('host_id', CURRENT_USER_ID)
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      activities = data || [];
-    } else {
-      // 'saved' — for now return some activities as mock
-      const { data, error } = await supabase
-        .from('activities')
-        .select(`
-          *,
-          host:users!activities_host_id_fkey (id, nickname, avatar_url)
-        `)
-        .limit(5);
-
-      if (error) throw error;
-      activities = data || [];
-    }
-
-    const result = activities.map((a: any) => ({
-      id: a.id,
-      title: a.title,
-      location: a.location,
-      image: a.image_url,
-      participants: `${a.current_participants}/${a.max_participants}`,
-      tag: a.tag || undefined,
-      featured: a.featured,
-      description: a.description || undefined,
-      date: a.date || undefined,
-      time: a.time || undefined,
-      host: a.host ? { id: a.host.id, name: a.host.nickname, avatar: a.host.avatar_url } : undefined,
-    }));
-
-    res.json(result);
-  } catch (err: any) {
-    console.error('GET /api/activities/history/:type error:', err.message);
     res.status(500).json({ error: err.message });
   }
 });

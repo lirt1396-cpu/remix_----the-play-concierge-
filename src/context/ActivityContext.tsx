@@ -1,4 +1,4 @@
-import React, { createContext, useState, useContext, useEffect, ReactNode } from 'react';
+import React, { createContext, useState, useContext, useEffect, useCallback, ReactNode } from 'react';
 
 export interface Activity {
   id: string;
@@ -46,7 +46,7 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchActivities = async () => {
+  const fetchActivities = useCallback(async () => {
     try {
       setError(null);
       const response = await fetch('/api/activities', { cache: 'no-store' });
@@ -62,9 +62,9 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const fetchJoinedTrips = async () => {
+  const fetchJoinedTrips = useCallback(async () => {
     try {
       const response = await fetch('/api/notifications/trips', { cache: 'no-store' });
       if (response.ok) {
@@ -76,7 +76,7 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       console.error('Failed to fetch trips', err);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchActivities();

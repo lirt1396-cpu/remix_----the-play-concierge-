@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Layout from '@/src/components/Layout';
-import { ChevronRight, User, Mail, Lock, Trash2, AlertCircle } from 'lucide-react';
+import { ChevronRight, User, Mail, Lock, Trash2 } from 'lucide-react';
 import { useActivities } from '@/src/context/ActivityContext';
 
 export default function SettingsPage() {

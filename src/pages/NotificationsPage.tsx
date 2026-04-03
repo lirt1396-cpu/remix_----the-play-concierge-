@@ -24,8 +24,8 @@ export default function NotificationsPage() {
     refreshJoinedTrips();
   }, [refreshJoinedTrips]);
 
-  // Filter activities initiated by the current user
-  const initiatedActivities = activities.filter(a => a.host?.name === profile.nickname);
+  // Filter activities initiated by the current user (use ID, not nickname, to avoid collisions)
+  const initiatedActivities = activities.filter(a => a.host?.id === profile.id);
 
   return (
     <Layout title="消息与行程" showBack>
